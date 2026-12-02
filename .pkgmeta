@@ -6,8 +6,20 @@ manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown
 
+# The compass (#143). A `commit:` pin is for the PR and the in-game check only:
+# CurseForge's webhook builds nothing from one (EMBEDDED-LIBRARIES.md §3), so
+# before any tag, alphas included, it becomes `tag: rN`. Never `tag: latest`.
+# CI and Tools/deploy.ps1 read the pin from here, so it is written once.
+#
+# No comment on a value line: the packager's YAML reader keeps it as part of
+# the value.
+externals:
+  Libs/LibCompass-1.0:
+    url: https://github.com/Spotnick2/LibCompass
+    commit: 1b8c014d3080b760f0d892517cd83c9d0b1f12fc
+
 # YAML list, not markdown bullets. Every pattern matches the WHOLE path from
-# the package root.
+# the package root, so the top-level names below never reach inside Libs/.
 ignore:
   - .github
   - .gitignore
@@ -19,3 +31,13 @@ ignore:
   - CLAUDE.md
   - README.md
   - CHANGELOG.md
+  # The library's own .pkgmeta ignores these, and the BigWigs packager honours
+  # that; CurseForge's packager, which builds the release, does not (Priestly
+  # #53). So they are named from here. CI asserts what the zip holds under
+  # Libs/LibCompass-1.0/.
+  - Libs/LibCompass-1.0/tests
+  - Libs/LibCompass-1.0/docs
+  - Libs/LibCompass-1.0/Tools
+  - Libs/LibCompass-1.0/AGENTS.md
+  - Libs/LibCompass-1.0/CLAUDE.md
+  - Libs/LibCompass-1.0/README.md
