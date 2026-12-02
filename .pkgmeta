@@ -6,17 +6,18 @@ manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown
 
-# The compass (#143). A `commit:` pin is for the PR and the in-game check only:
-# CurseForge's webhook builds nothing from one (EMBEDDED-LIBRARIES.md §3), so
-# before any tag, alphas included, it becomes `tag: rN`. Never `tag: latest`.
-# CI and Tools/deploy.ps1 read the pin from here, so it is written once.
+# The compass (#143). Pinned to a tag, never `tag: latest` (the packager picks
+# the newest tag by creation date) and never `commit:` for a release
+# (CurseForge's webhook builds nothing from one, EMBEDDED-LIBRARIES.md §3).
+# Bump it only in a release made anyway: LibStub runs the newest copy any addon
+# ships. CI and Tools/deploy.ps1 read the pin from here, so it is written once.
 #
 # No comment on a value line: the packager's YAML reader keeps it as part of
 # the value.
 externals:
   Libs/LibCompass-1.0:
     url: https://github.com/Spotnick2/LibCompass
-    commit: 1b8c014d3080b760f0d892517cd83c9d0b1f12fc
+    tag: r1
 
 # YAML list, not markdown bullets. Every pattern matches the WHOLE path from
 # the package root, so the top-level names below never reach inside Libs/.
