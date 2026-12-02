@@ -2,8 +2,13 @@
     deploy.ps1 - Copy NodeRadar (and optionally NodeRadarProbe) into the Forever AddOns folder.
 
     The repo keeps "## Version: @project-version@" for the packager; the deployed
-    copy gets "dev". The repo copy is never modified. (GlassMail's deploy, without
-    the embedded library.)
+    copy gets "dev". The repo copy is never modified.
+
+    The compass is the embedded LibCompass-1.0 (#143). The packager fetches it
+    into Libs\LibCompass-1.0 (.pkgmeta externals); for a dev copy this script
+    hands that job to the LibCompass checkout's own deploy.ps1, which checks the
+    copy is complete, copies only the shipped files and prints its commit. The
+    checkout is $env:LIBCOMPASS, else ..\LibCompass.
 
     Usage:
         pwsh Tools/deploy.ps1               # NodeRadar
@@ -29,9 +34,23 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path $AddOnsPath)) { Write-Error "AddOns path not found: $AddOnsPath"; exit 1 }
 
 $ForeverProbe = if ($env:FOREVERPROBE) { $env:FOREVERPROBE } else { Join-Path (Split-Path -Parent $RepoRoot) "ForeverProbe" }
+$LibCompass = if ($env:LIBCOMPASS) { $env:LIBCOMPASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibCompass" }
+$LibFolder = "Libs\LibCompass-1.0"
+# The commit or tag .pkgmeta pins, which is what the packager will ship (Test-LibCheckout warns otherwise).
+. (Join-Path $PSScriptRoot "LibPin.ps1")
 
 function Deploy-Addon {
     $dest = Join-Path $AddOnsPath "NodeRadar"
+    # The library first: its deploy checks the checkout and may refuse, and a
+    # refusal must leave the deployed addon as it was (a TOC naming a library
+    # that never arrived would stop Compass.lua at load).
+    if (-not (Test-Path -LiteralPath (Join-Path $LibCompass "Tools\deploy.ps1"))) {
+        Write-Error "LibCompass-1.0 checkout not found at $LibCompass (clone github.com/Spotnick2/LibCompass there, or set `$env:LIBCOMPASS)"
+        exit 1
+    }
+    Test-LibCheckout (Join-Path $RepoRoot ".pkgmeta") "LibCompass-1.0" $LibCompass "this deploy tests a library the release won't ship"
+    & pwsh -NoProfile -File (Join-Path $LibCompass "Tools\deploy.ps1") -Addon NodeRadar -AddOnsPath $AddOnsPath
+    if ($LASTEXITCODE -ne 0) { Write-Error "LibCompass-1.0 deploy refused; NodeRadar was not touched"; exit 1 }
     Write-Host "Deploying NodeRadar -> $dest" -ForegroundColor Cyan
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     # The TOC is the list of what ships.
@@ -58,9 +77,11 @@ function Deploy-Addon {
         Write-Host "  $f"
     }
     # A Lua file removed from the repo must not linger where the client finds it.
+    # The library's folder is its own deploy's to sweep (it was just filled).
     $keep = $files | ForEach-Object { $_.Replace("/", "\") }
     Get-ChildItem -LiteralPath $dest -File -Recurse | ForEach-Object {
         $rel = $_.FullName.Substring($dest.Length + 1)
+        if ($rel.StartsWith($LibFolder + "\")) { return }
         if ($keep -notcontains $rel) {
             Write-Host "  removing stale $rel" -ForegroundColor DarkYellow
             Remove-Item -LiteralPath $_.FullName -Force

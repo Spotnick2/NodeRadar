@@ -7,6 +7,7 @@
 --   /fp steps nr range     #112: how far a node's icon stays after the player walks away
 --   /fp steps nr ground    #117: the stand-in's real ground (ScanFace.Preview / ScanFace.Ground)
 --   /fp steps nr scanbusy  #113/#114/#116: the scan's new refusals and its trouble line
+--   /fp steps nr libcompass  #143: LibCompass-1.0's ring on a fake target, in game (LibCompassCheck.lua)
 --
 -- Lines: NodeRadarProbeDB.scanround.lines, each "<time> <round>: ...", and the /fp console.
 -- Never chat. The blank round borrows only Minimap, the way MoveScan does (alpha, anchors,

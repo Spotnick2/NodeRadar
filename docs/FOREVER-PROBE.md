@@ -579,6 +579,31 @@ First by hand ("alt-drag works in game"), then the round:
 | Locked, Alt held | no grip |
 | `/nr compass reset` | works (the owner, tried before the round; the round's step was passed before the command). The put-back, the same `place()` with the spot cleared, brought it home too: `anchored CENTER 0, -160` |
 
+### LibCompass-1.0's ring on a fake target: `libcompass`, 1.60.1.71139 (owner's run, 2026-12-02, Orgrimmar's Cleft of Shadow) (#143)
+
+The compass moved into the embedded library LibCompass-1.0 (#143, PR #154). On 71139 the scan
+finds no positions, so NodeRadar's own compass never shows in play: the round made its own ring
+from NodeRadar's embedded copy (commit `1b8c014`, minor 1, `ready` 1, media
+`Interface\AddOns\NodeRadar\Libs\LibCompass-1.0\Media\`), set up as NodeRadar's (bronze, medium,
+`near` 15, an item tooltip), pointed at a spot 40 yards ahead, re-`Show`n every second as the sweep
+would. Run #794, 17 steps; no Lua error (Bugsy); a follower in the party throughout.
+
+| What | Measured |
+|---|---|
+| The look | the ring under the character, Peacebloom's icon, the arrow straight ahead, "40 yd" (yes; the screenshot as compass5's) |
+| Turning, keyboard only | the arrow kept to the spot: 138° off ahead at 33 yd, drawn behind and to the left (yes) |
+| Walking in | hidden at 13.8 yd |
+| Walking out | shown again past 15 yd: every later step logged it shown at 24.2 yd. The step itself was ended by hand at 11.8 yd (its check failed: the owner read it as "it hides at the destination") |
+| The tooltip | Peacebloom's item tooltip above the ring (the owner's own screenshot, at 24 yd). The step's check failed only because the ring was still inside 15 yd then: no ring to hover |
+| Clicks through | a right-drag over the ring turned the camera (yes) |
+| Alt-drag | saved at (125.0, -158.3), then (19.4, -134.4) |
+| Locked, Alt held | the grip shown 0 times (yes) |
+| Sizes and styles | small (scale 0.846), large (1.154), plain (no rim, no arc; the lens, icon and pill kept), yellow: each as asked (yes) |
+| Done | the store cleared, the ring hidden, the ticker stopped |
+
+So the library draws, points, hides and wakes, tooltips, drags and locks as NodeRadar's own ring did
+on 70450. NodeRadar's choosing (freshness, snoozes, the party) is offline-tested only.
+
 ### The navigation frame as an anchor: `marker`, 1.60.1.70450 (owner's run, 2026-10-19, Durotar) (#61)
 
 The technique tested: put the user waypoint on a node, set `showInGameNavigation` to 1, and anchor

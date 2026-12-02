@@ -16,3 +16,8 @@ README.curseforge.md
 
 # Private notes, never committed.
 .local/
+
+# The embedded LibCompass-1.0 (#143): fetched by the packager (.pkgmeta externals),
+# copied from ..\LibCompass by Tools/deploy.ps1. Never commit a copy; the other
+# libraries in Libs/ are committed (#46).
+Libs/LibCompass-1.0/

@@ -23,6 +23,17 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "kit.ps1")
 $kit = Get-WowTestKit -RepoRoot $RepoRoot -KitDev:$KitDev
 
+# The embedded LibCompass-1.0 (#143): the tests load it from $env:LIBCOMPASS,
+# else the sibling ..\LibCompass (tests/harness.lua). A checkout away from the
+# .pkgmeta pin is legitimate while changing the library, but say so.
+$libCompass = if ($env:LIBCOMPASS) { $env:LIBCOMPASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibCompass" }
+if (-not (Test-Path -LiteralPath (Join-Path $libCompass "LibCompass-1.0.xml"))) {
+    Write-Error "LibCompass-1.0 checkout not found at $libCompass (clone github.com/Spotnick2/LibCompass there, or set `$env:LIBCOMPASS)"
+    exit 1
+}
+. (Join-Path $RepoRoot "Tools\LibPin.ps1")
+Test-LibCheckout (Join-Path $RepoRoot ".pkgmeta") "LibCompass-1.0" $libCompass "these tests run a library the release won't ship"
+
 # The TOCs are the list, so a new file cannot go unchecked: the addon's (the
 # kit reads NodeRadar.toc) and the probe's.
 $probeFiles = @(Get-Content (Join-Path $RepoRoot "Tools\NodeRadarProbe\NodeRadarProbe.toc") | ForEach-Object { $_.Trim() } |

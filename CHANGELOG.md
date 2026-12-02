@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **The compass is now a shared library** (#143): its ring, arrow, distance, Alt-drag and tooltip
+  come from LibCompass-1.0, embedded in NodeRadar, so the same compass can serve other addons. It
+  looks and behaves as before, in the same place; nothing to change.
+
 ## v1.11.0
 
 Released 2026-11-13.

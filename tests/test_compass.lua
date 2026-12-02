@@ -336,10 +336,10 @@ check(C.rim._shown and C.arc._shown and near(C.rim._vertex[1], NR.Icons.YELLOW[1
 NR.Set("iconStyle", "auto")
 check(near(C.rim._vertex[1], Compass.TINTS.bronze[1]), "...auto: bronze again")
 -- The arrow's art (#50): 30 px of base, so it reads at a slant; apex and base where they were.
-eq(select(4, pixel("Media/CompassArrow.tga", 12, 50)), 0, "the arrow's art: clear where a 44 px base reached")
-check(select(4, pixel("Media/CompassArrow.tga", 24, 50)) > 0, "...inside its 30 px base")
-check(select(4, pixel("Media/CompassArrow.tga", 32, 10)) > 0, "...the apex still at the top")
-eq(select(4, pixel("Media/CompassArrow.tga", 32, 54)), 0, "...nothing below the base")
+eq(select(4, pixel(libCompassRoot() .. "/Media/CompassArrow.tga", 12, 50)), 0, "the arrow's art: clear where a 44 px base reached")
+check(select(4, pixel(libCompassRoot() .. "/Media/CompassArrow.tga", 24, 50)) > 0, "...inside its 30 px base")
+check(select(4, pixel(libCompassRoot() .. "/Media/CompassArrow.tga", 32, 10)) > 0, "...the apex still at the top")
+eq(select(4, pixel(libCompassRoot() .. "/Media/CompassArrow.tga", 32, 54)), 0, "...nothing below the base")
 -- The capsule: fixed whatever the number.
 eq(C.pill._width, Compass.PILL[1], "the capsule 56 wide")
 WoW.pos[1] = WoW.pos[1] - 60 * K()
@@ -401,6 +401,16 @@ GameTooltip._item = nil
 disc._scripts.OnEnter(disc)
 NR.Learn.Info = info
 eq(GameTooltip._item, nil, "no item: no tooltip set")
+-- An item the client has no data for: FrameXML's accessor hides the tooltip and answers false,
+-- and it stays hidden (the library shows it only on a true answer: Codex, PR #154).
+local item = NR.Learn.Info("Silverleaf").item
+WoW.noItemData[item] = true
+disc._scripts.OnEnter(disc)
+eq(GameTooltip._shown, false, "no item data: the tooltip stays hidden, never shown blank")
+WoW.noItemData[item] = nil
+disc._scripts.OnEnter(disc)
+eq(GameTooltip._shown, true, "...the data there: shown")
+disc._scripts.OnLeave(disc)
 
 -- Glass with Glass MiniMap: the pearl rim, and still no LibGlass call by the compass.
 local function glassOn()
@@ -722,6 +732,21 @@ WoW.click(lock)
 eq(NR.db.compassLock, true, "...a click locks it")
 WoW.click(lock)
 eq(NR.db.compassLock, false, "...and unlocks it")
+-- A lock saved in an earlier session, read at load (written straight into the saved table, no
+-- NR.Set): the ring is dressed with it once shown (#143: the lock is the library's to apply).
+NR.Set("compass", true)
+NR.db.compassLock = true
+fresh()
+node("Silverleaf", 0, 60)
+step(1)
+check(shown(), "the compass shown again")
+WoW.altDown, WoW.mouseOver = true, hit
+C.frame()
+eq(grip._shown, false, "a lock saved before this session: no grip")
+NR.Set("compassLock", false)
+C.frame()
+eq(grip._shown, true, "...unlocked: the grip")
+WoW.altDown, WoW.mouseOver = false, nil
 
 eq(WoW.softCursor, false, "the soft cursor is off")
 checkMethods({ "Texture:SetRotation", "FontString:SetText", "Frame:SetMouseMotionEnabled",

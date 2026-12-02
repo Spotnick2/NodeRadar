@@ -21,12 +21,58 @@ end
 -- The probe's Lua files, in load order, as paths.
 function probeFiles() return Kit.tocFiles("NodeRadarProbe.toc", "Tools/NodeRadarProbe/") end
 
+-- The embedded LibCompass-1.0 (#143) comes from its checkout, not from Libs\
+-- (gitignored, filled by the packager and Tools/deploy.ps1): $LIBCOMPASS, else
+-- the sibling ..\LibCompass. CI fetches the ref .pkgmeta pins (tests/fetch_lib.sh).
+LIBCOMPASS_XML = "Libs\\LibCompass-1.0\\LibCompass-1.0.xml"
+function libCompassRoot()
+    local root = os.getenv("LIBCOMPASS")
+    if not root or root == "" then root = "../LibCompass" end
+    return (root:gsub("\\", "/"):gsub("/$", ""))
+end
+
+-- The library's scripts, in its XML's order, as paths under its checkout.
+function libCompassScripts()
+    local root = libCompassRoot()
+    local f = assert(io.open(root .. "/LibCompass-1.0.xml", "r"),
+        "LibCompass-1.0 not found at " .. root .. " (set LIBCOMPASS to its checkout)")
+    local xml = f:read("*a"):gsub("<!%-%-.-%-%->", "")
+    f:close()
+    local files = {}
+    for file in xml:gmatch('<Script%s+file="([^"]+)"') do files[#files + 1] = root .. "/" .. file:gsub("\\", "/") end
+    assert(#files > 0, "LibCompass-1.0.xml loads no script")
+    return files
+end
+
+-- Load it the way the client does, (host, ns), under a real LibStub: the
+-- library bundles one, and its LibStub.lua can't extend the stubs' fake (a
+-- function, or a test's callable table). The fake in place answers first
+-- (LibDataBroker, LibDBIcon, a test's LibGlass), the real one the rest.
+function loadLibCompass()
+    local fake = rawget(_G, "LibStub")
+    rawset(_G, "LibStub", nil)
+    for _, file in ipairs(libCompassScripts()) do assert(loadfile(file))("NodeRadar", {}) end
+    local real = rawget(_G, "LibStub")
+    rawset(_G, "LibStub", setmetatable({}, {
+        __index = real,
+        __call = function(_, major, silent)
+            if fake then
+                local lib, minor = fake(major, silent)
+                if lib ~= nil then return lib, minor end
+            end
+            return real:GetLibrary(major, silent)
+        end,
+    }))
+    return real
+end
+
 -- Load the addon the way the client does: every TOC file with (name, ns), its
 -- saved tables (opts.db, opts.charDb), then ADDON_LOADED, PLAYER_LOGIN,
--- PLAYER_ENTERING_WORLD.
+-- PLAYER_ENTERING_WORLD. LibCompass first, as the TOC loads its XML first.
 function loadAddon(opts)
     opts = opts or {}
     local ns = {}
+    loadLibCompass()
     for _, f in ipairs(tocFiles()) do assert(loadfile(f))("NodeRadar", ns) end
     -- Behaviour tests run on a small fixed library, whatever Data/Nodes.lua
     -- ships (#17): names like Earthroot stay unknown. test_export pins the real one.
