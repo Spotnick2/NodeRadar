@@ -278,7 +278,7 @@ local STEPS = {
     rev = 1,
     title = "LibCompass-1.0's ring, on a fake target (#143)",
     step({ text = bullets("SETUP: a fake compass target, 40 yd ahead of you.",
-          "Outdoors, out of combat, alone, standing still.",
+          "Outdoors, out of combat, standing still (a follower is fine).",
           "Watch under your character: a ring should appear.",
           "Press Run."),
       button = "Run", run = setup, check = function() return R.ready == true, R.why or describe() end }),
