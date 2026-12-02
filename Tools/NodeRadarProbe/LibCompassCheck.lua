@@ -160,10 +160,13 @@ local function setup()
             home = C.HOME,
             position = store(),
             near = C.NEAR,
+            -- As NodeRadar's: FrameXML's accessor answers false (and hides) with no item data,
+            -- passed on so the library doesn't show it again blank (Codex, PR #154).
             tooltip = function(tip, t)
-                local okT, err = pcall(tip.SetItemByID, tip, t.item)
-                if not okT then slog("tooltip: SetItemByID failed: " .. tostring(err)); return false end
-                return true
+                local okT, shown = pcall(tip.SetItemByID, tip, t.item)
+                if not okT then slog("tooltip: SetItemByID failed: " .. tostring(shown)); return false end
+                if shown ~= true then slog("tooltip: SetItemByID answered " .. tostring(shown)) end
+                return shown == true
             end,
             report = function(text, kind) slog(("library report (%s): %s"):format(tostring(kind), tostring(text))) end,
         })
@@ -252,9 +255,18 @@ local function tooltipShown()
     local disc = ring._test and ring._test.disc
     local okO, owner = pcall(tip.GetOwner, tip)
     if not (okO and owner == disc and disc and tip:IsShown()) then return false, "no tooltip of the ring's yet" end
+    -- The item's own name on its first line, not just a tooltip of ours (Codex, PR #154: a blank one
+    -- would pass otherwise).
+    local okN, want = pcall(C_Item.GetItemNameByID, ITEM)
+    want = okN and not secret(want) and type(want) == "string" and want ~= "" and want or nil
+    if not want then
+        pcall(C_Item.RequestLoadItemDataByID, ITEM)
+        return false, "the item's name isn't loaded yet: keep the mouse there"
+    end
     local first = g("GameTooltipTextLeft1")
     local text = first and first.GetText and first:GetText()
-    text = secret(text) and "secret" or tostring(text)
+    if secret(text) then return false, "the tooltip's first line is secret" end
+    if text ~= want then return false, ("the tooltip's first line is %q, not %q"):format(tostring(text), want) end
     seen.tooltip = "shown: " .. text
     slog("tooltip: " .. seen.tooltip)
     return true, seen.tooltip

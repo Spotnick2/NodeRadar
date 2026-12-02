@@ -401,6 +401,16 @@ GameTooltip._item = nil
 disc._scripts.OnEnter(disc)
 NR.Learn.Info = info
 eq(GameTooltip._item, nil, "no item: no tooltip set")
+-- An item the client has no data for: FrameXML's accessor hides the tooltip and answers false,
+-- and it stays hidden (the library shows it only on a true answer: Codex, PR #154).
+local item = NR.Learn.Info("Silverleaf").item
+WoW.noItemData[item] = true
+disc._scripts.OnEnter(disc)
+eq(GameTooltip._shown, false, "no item data: the tooltip stays hidden, never shown blank")
+WoW.noItemData[item] = nil
+disc._scripts.OnEnter(disc)
+eq(GameTooltip._shown, true, "...the data there: shown")
+disc._scripts.OnLeave(disc)
 
 -- Glass with Glass MiniMap: the pearl rim, and still no LibGlass call by the compass.
 local function glassOn()

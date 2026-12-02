@@ -119,12 +119,18 @@ function Methods.GetCenter(w)
     end
 end
 
--- The game's tooltip: its owner, and FrameXML's SetItemByID (#29), which shows it.
+-- The game's tooltip: its owner, and FrameXML's SetItemByID (#29), which shows it. As
+-- TooltipDataHandlerMixin:InternalProcessInfo (71139): an item with no tooltip data
+-- (WoW.noItemData[id]) hides the tooltip and answers false (Codex, PR #154).
 GameTooltip = newWidget("GameTooltip", UIParent, "GameTooltip")
 GameTooltip._shown = false
+WoW.noItemData = {}
 function Methods.SetOwner(t, owner, anchor) t._owner, t._anchor = owner, anchor end
 function Methods.GetOwner(t) return t._owner end
-function Methods.SetItemByID(t, id) t._item = id; t._shown = true; return true end
+function Methods.SetItemByID(t, id)
+    if WoW.noItemData[id] then t._shown = false; return false end
+    t._item = id; t._shown = true; return true
+end
 -- Its lines (#47): SetText starts over, AddLine adds.
 function Methods.AddLine(t, text) t._lines = t._lines or {}; table.insert(t._lines, text) end
 -- TooltipDataProcessor (FrameXML, #62): post-calls by tooltip type.

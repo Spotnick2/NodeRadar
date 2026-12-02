@@ -145,6 +145,25 @@ check(tip.wait() == false, "no hover: waiting")
 check(not tip.check(), "Done by hand with nothing seen: FAIL")
 ring._test.disc:GetScript("OnEnter")(ring._test.disc)
 check(GameTooltip:GetOwner() == ring._test.disc and GameTooltip:IsShown(), "hovering: the ring's tooltip shows")
+-- No item data: FrameXML's accessor hides and answers false; the ring's tooltip stays hidden
+-- (the callback passes the answer on: Codex, PR #154).
+ring._test.disc:GetScript("OnLeave")(ring._test.disc)
+WoW.noItemData[2447] = true
+ring._test.disc:GetScript("OnEnter")(ring._test.disc)
+check(not GameTooltip:IsShown(), "no item data: the ring's tooltip stays hidden, never blank")
+WoW.noItemData[2447] = nil
+ring._test.disc:GetScript("OnEnter")(ring._test.disc)
+-- The item's own name on the first line, not just any tooltip of the ring's (Codex, PR #154).
+local first = GameTooltip:CreateFontString(nil, "OVERLAY", "GameTooltipHeaderText")
+rawset(_G, "GameTooltipTextLeft1", first)
+WoW.itemCached[2447], WoW.itemNames[2447] = nil, "Peacebloom"
+local fin2, why2 = tip.wait()
+check(fin2 == false and why2:find("isn't loaded", 1, true), "the item's name not loaded: waiting (" .. tostring(why2) .. ")")
+WoW.itemCached[2447] = true
+first:SetText("")
+fin2, why2 = tip.wait()
+check(fin2 == false and why2:find("not \"Peacebloom\"", 1, true), "a blank first line: waiting (" .. tostring(why2) .. ")")
+first:SetText("Peacebloom")
 check(tip.wait() == true and tip.check(), "the step sees it")
 tip.leave("done")
 check(not tip.check(), "its observation goes with the step")

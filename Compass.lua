@@ -120,16 +120,18 @@ local ring = LC:New({
     -- Hidden, the target kept, when the node isn't fresh, the player is dead or on a taxi;
     -- the next usable sweep shows it again.
     policy = function(t) return live(t) and not API.Dead() and not onTaxi() end,
-    -- The item's tooltip, or none (a refusal or no data hides it).
+    -- The item's tooltip, or none (a refusal or no data hides it). FrameXML's accessor answers
+    -- false when it has no data for the item (it hid the tooltip): passed on, or the library
+    -- would show it again, blank (Codex, PR #154).
     tooltip = function(tip, t)
         local item = itemOf(t)
         if not item then return false end
-        local ok, err = pcall(tip.SetItemByID, tip, item)
+        local ok, shown = pcall(tip.SetItemByID, tip, item)
         if not ok then
-            API.Fail("tooltip", err)
+            API.Fail("tooltip", shown)
             return false
         end
-        return true
+        return shown == true
     end,
     report = function(text, kind) API.Fail(kind or "compass", text) end,
 })
