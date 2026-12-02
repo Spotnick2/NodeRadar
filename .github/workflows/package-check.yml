@@ -68,6 +68,14 @@ jobs:
           bash tests/fetch_kit.sh "$RUNNER_TEMP/WowTestKit"
           echo "WOWTESTKIT=$RUNNER_TEMP/WowTestKit" >> "$GITHUB_ENV"
 
+      # The embedded LibCompass-1.0 (#143) at the ref .pkgmeta pins (read from
+      # there, never written twice). The tests load it from $LIBCOMPASS; the
+      # packager fetches the same pin into Libs/LibCompass-1.0.
+      - name: Fetch LibCompass at the pinned ref
+        run: |
+          bash tests/fetch_lib.sh LibCompass-1.0 "$RUNNER_TEMP/LibCompass"
+          echo "LIBCOMPASS=$RUNNER_TEMP/LibCompass" >> "$GITHUB_ENV"
+
       # NodeRadarProbe is a ForeverProbe module, and ForeverProbe is private
       # and local (..\ForeverProbe): the probe tests skip here and run locally.
       - name: Unit tests
@@ -103,12 +111,15 @@ jobs:
 
       # The zip is what players install, so assert its SHAPE: the TOC, every
       # Lua file it loads (Libs\ included), Bindings.xml, LICENSE and the
-      # libraries' licences, and our Media/*.tga and *.ogg (the sonar). NOTHING else
-      # (no probe, no tests, no generator).
-      - name: The package is exactly the addon
+      # libraries' licences, and our Media/*.tga and *.ogg (the sonar); under
+      # Libs/LibCompass-1.0 exactly what the library ships (its XML, every file
+      # the XML loads, LICENSE, Media/*.tga). NOTHING else (no probe, no tests,
+      # no generator, no library tests/docs/Tools).
+      - name: The package is exactly the addon and its library
         run: |
           zip=$(ls .release/*.zip | head -1)
           rm -rf unpacked && mkdir unpacked && unzip -q "$zip" -d unpacked
+          lib=NodeRadar/Libs/LibCompass-1.0
           {
             echo NodeRadar/NodeRadar.toc
             echo NodeRadar/LICENSE
@@ -119,12 +130,35 @@ jobs:
             echo NodeRadar/Libs/LibDBIcon-1.0/LICENSE.txt
             tr -d '\r' < NodeRadar.toc | grep -v '^#' | grep '\.lua$' | tr '\\' '/' | sed 's|^|NodeRadar/|'
             ls Media/*.tga Media/*.ogg | sed 's|^|NodeRadar/|'
+            echo "$lib/LibCompass-1.0.xml"
+            echo "$lib/LICENSE"
+            # Comments stripped non-greedily, as the test harness does.
+            tr -d '\r' < "$LIBCOMPASS/LibCompass-1.0.xml" | perl -0pe 's/<!--.*?-->//gs' |
+              sed -n 's/.*<Script file="\([^"]*\)".*/\1/p' | tr '\\' '/' | sed "s|^|$lib/|"
+            (cd "$LIBCOMPASS" && ls Media/*.tga) | sed "s|^|$lib/|"
           } | sort > expected.txt
           (cd unpacked && find . -type f | sed 's|^\./||' | sort) > actual.txt
+          echo "library files expected: $(grep -c "^$lib/" expected.txt) ($(grep -c "^$lib/Media/" expected.txt) textures)"
           if ! diff -u expected.txt actual.txt; then
-            echo "the package differs from the addon (- missing, + extra)"
+            echo "the package differs from the addon + library (- missing, + extra)"
             exit 1
           fi
+
+      # The packager fetched its own copy of the library; prove it embedded the
+      # pinned commit's content (the files the tests just ran against). Its text
+      # filter rewrites .lua/.xml with CRLF, so those compare with CRs stripped;
+      # textures and LICENSE byte for byte.
+      - name: The packaged library is the pinned commit
+        run: |
+          bad=0
+          lib=unpacked/NodeRadar/Libs/LibCompass-1.0
+          while read -r f; do
+            case "$f" in
+              *.lua|*.xml) cmp -s <(tr -d '\r' < "$lib/$f") <(tr -d '\r' < "$LIBCOMPASS/$f") ;;
+              *) cmp -s "$lib/$f" "$LIBCOMPASS/$f" ;;
+            esac || { echo "differs from the pinned checkout: LibCompass-1.0/$f"; bad=1; }
+          done < <(cd "$lib" && find . -type f | sed 's|^\./||')
+          test "$bad" -eq 0
 
       # The packager must have replaced @project-version@.
       - name: The packaged TOC carries a real version

@@ -969,4 +969,6 @@ function WoW.advance(seconds, step)
     end
 end
 
-Kit.strict({ NodeRadar = true, NodeRadarDB = true, NodeRadarCharDB = true, NodeRadarProbeDB = true })
+-- LibStub: LibCompass-1.0's bundled LibStub.lua checks for an earlier copy (#143; the harness
+-- loads it with the stubs' fake set aside).
+Kit.strict({ NodeRadar = true, NodeRadarDB = true, NodeRadarCharDB = true, NodeRadarProbeDB = true, LibStub = true })

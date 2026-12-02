@@ -137,7 +137,9 @@ live game, WoWInterface (#37).
 ## Layout
 
 TOC load order: the libraries (`Libs\`: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0,
-committed as GuildSpy ships them, #46) → `Compat.lua` → `Data\Nodes.lua` → `Data\MinimapTiles.lua` → `Scan.lua` → `Learn.lua` → `Alert.lua` →
+committed as GuildSpy ships them, #46; then `Libs\LibCompass-1.0\LibCompass-1.0.xml`, the embedded
+compass, #143, **not** committed: the packager fetches the `.pkgmeta` pin, `Tools/deploy.ps1` and the
+tests take the sibling `..\LibCompass` or `$env:LIBCOMPASS`) → `Compat.lua` → `Data\Nodes.lua` → `Data\MinimapTiles.lua` → `Scan.lua` → `Learn.lua` → `Alert.lua` →
 `Track.lua` → `Icons.lua` → `Share.lua` → `Compass.lua` → `Marker.lua` → `FarMarker.lua` → `Options.lua` → `TrackOptions.lua` → `Tooltip.lua` → `Minimap.lua` →
 `Locate.lua` → `ScanFace.lua` → `MoveScan.lua` → `ScanFps.lua` → `NodeRadar.lua`. `Bindings.xml` is found by its name (the key binding). One global namespace, `NodeRadar` (`local NR = NodeRadar`).
 
@@ -214,12 +216,18 @@ committed as GuildSpy ships them, #46) → `Compat.lua` → `Data\Nodes.lua` →
   (`Compass.LocalCleared`). The sonar on a node arriving, best effort: `e.pending` set past a sender's
   `QUIET` baseline (each session its own) for a node not `seen` within `SEEN`, played on its first draw within `PENDING`.
 - `Compass.lua` (#29, `compass`, experimental, off by default): under the character, the nearest
-  gatherable record's item icon on our own art (`Media/Compass*.tga` from `Tools/make_media.py`: a
-  shadow, a dark lens, a rim tinted pearl, bronze or yellow as the icons' frame resolves, `Icons.Style()`;
-  no LibGlass), the arrow and a rim highlight orbiting toward it (`atan2(-east, north) - GetPlayerFacing()`,
-  measured), the distance in a pill, the item's tooltip on hover (mouse motion only, clicks
-  through), `compassSize`; Alt-drag moves it (#57, as Apotheca: a grip over its footprint while Alt is
-  held over it, from live input; `compassX, compassY` clamped on screen, `compassLock`); chosen again every sweep with a 5-yard hysteresis and after a gather,
+  gatherable record's item icon on a dark lens (a shadow, a rim tinted pearl, bronze or yellow as the
+  icons' frame resolves, `Icons.Style()`; none: no rim; no LibGlass), the arrow and a rim highlight
+  orbiting toward it (`atan2(-east, north) - GetPlayerFacing()`, measured), the distance in a pill, the
+  item's tooltip on hover (mouse motion only, clicks through), `compassSize`; Alt-drag moves it (#57,
+  as Apotheca: a grip over its footprint while Alt is held over it, from live input; `compassX,
+  compassY` clamped on screen, `compassLock`). **The ring is LibCompass-1.0's** (#143, one `:New`
+  instance, `ring`): the drawing, bearing, distance, drag, the tooltip's lifecycle and the art
+  (`Compass*.tga`, its `Tools/make_media.py`) live in `..\LibCompass`; this file chooses what it points
+  at (`ring.Show(record)`, evaluated at once), its freshness and grace (the instance's `policy`), the
+  item tooltip's content, the style, size and lock, and the account-wide `compassX, compassY` (its
+  position store). `Compass._test` forwards the ring's widgets (the library's `_test`, not its
+  contract) for the tests and the probe. Chosen again every sweep with a 5-yard hysteresis and after a gather,
   among the wanted records not snoozed (#46);
   hidden within 15 yards (the marker's stars take over, #78). Records are kept while icons or the compass
   is on (`Icons.Keeping`); the target is chosen while the compass is (`Compass.Choosing`,
@@ -393,9 +401,9 @@ committed as GuildSpy ships them, #46) → `Compat.lua` → `Data\Nodes.lua` →
 Lua 5.1 at `C:\Program Files (x86)\Lua\5.1\` (`lua.exe`, `luac.exe`). No build step.
 
 ```powershell
-pwsh tests\run.ps1                                                   # luac -p on the TOC files + probe, then every tests\test_*.lua (needs ..\ForeverProbe; -KitDev: the ..\WowTestKit copy)
+pwsh tests\run.ps1                                                   # luac -p on the TOC files + probe, then every tests\test_*.lua (needs ..\ForeverProbe and ..\LibCompass; -KitDev: the ..\WowTestKit copy)
 & 'C:\Program Files (x86)\Lua\5.1\lua.exe' tests\test_probe.lua     # one test, from the repo root
-pwsh Tools\deploy.ps1 -Probe                                        # NodeRadar + ForeverProbe + NodeRadarProbe into AddOns
+pwsh Tools\deploy.ps1 -Probe                                        # NodeRadar (with its LibCompass) + ForeverProbe + NodeRadarProbe into AddOns
 ```
 
 - Default AddOns path: `C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns`
